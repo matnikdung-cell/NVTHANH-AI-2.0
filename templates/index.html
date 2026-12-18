@@ -3,20 +3,22 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NVTHANH AI 2.0</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f4f6fb;color:#222}
-header{background:#18243b;color:white;padding:18px;text-align:center}
-main{max-width:850px;margin:25px auto;padding:15px}
-#chat{height:65vh;overflow:auto;background:white;padding:18px;border-radius:15px}
-.msg{padding:12px;margin:10px 0;border-radius:12px;white-space:pre-wrap}
-.user{background:#dce8ff;text-align:right}
+body{margin:0;font-family:Arial;background:#f3f5fa;color:#202638}
+header{background:#17233b;color:white;padding:18px;text-align:center}
+main{max-width:900px;margin:25px auto;padding:12px}
+#chat{height:65vh;overflow:auto;background:white;border-radius:15px;padding:18px}
+.msg{padding:13px;margin:10px 0;border-radius:12px;white-space:pre-wrap;line-height:1.5;max-width:90%}
+.user{background:#dce8ff;margin-left:auto}
 .ai{background:#edf0f5}
-form{display:flex;gap:8px;margin-top:12px}
-input{flex:1;padding:15px;border:1px solid #ccc;border-radius:10px}
-button{padding:14px 20px;background:#315bd6;color:white;border:0;border-radius:10px}
+form{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+input[type=text]{flex:1;min-width:150px;padding:14px;border:1px solid #ccc;border-radius:10px}
+button,.photo{padding:13px 17px;background:#315bd6;color:white;border:0;border-radius:10px;cursor:pointer}
+.photo{background:#168d78}
+#preview{max-width:130px;max-height:130px;display:none;margin-top:10px;border-radius:10px}
 </style>
 </head>
 <body>
@@ -28,42 +30,81 @@ button{padding:14px 20px;background:#315bd6;color:white;border:0;border-radius:1
 <div id="chat">
 <div class="msg ai">Xin chào! Mình là NVTHANH AI 2.0. Bạn cần giúp gì hôm nay?</div>
 </div>
+
+<img id="preview">
+
 <form id="form">
-<input id="message" placeholder="Nhập câu hỏi..." required>
-<button>Gửi</button>
+<input id="message" type="text" placeholder="Nhập câu hỏi...">
+<label class="photo">
+📷 Ảnh
+<input id="image" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+</label>
+<button type="submit">Gửi</button>
 </form>
+<p id="usage">Hôm nay: 0/20 câu hỏi · 0/10 ảnh</p>
 </main>
+
 <script>
 const form=document.getElementById("form");
 const chat=document.getElementById("chat");
-form.onsubmit=async(e)=>{
-e.preventDefault();
 const input=document.getElementById("message");
-const message=input.value.trim();
-if(!message)return;
-const add=(text,type)=>{
-const div=document.createElement("div");
-div.className="msg "+type;
-div.textContent=text;
-chat.appendChild(div);
-chat.scrollTop=chat.scrollHeight;
-};
-add(message,"user");
-input.value="";
-add("NVTHANH AI đang suy nghĩ...","ai");
-const wait=chat.lastChild;
-try{
-const res=await fetch("/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message})
-});
-const data=await res.json();
-wait.textContent=data.answer||data.error||"Có lỗi xảy ra.";
-}catch(err){
-wait.textContent="Không kết nối được máy chủ.";
+const image=document.getElementById("image");
+const preview=document.getElementById("preview");
+const usage=document.getElementById("usage");
+
+function add(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+ return div;
 }
+
+image.onchange=()=>{
+ const file=image.files[0];
+ if(!file)return;
+ if(file.size>8*1024*1024){
+  alert("Ảnh tối đa 8 MB.");
+  image.value="";
+  return;
+ }
+ preview.src=URL.createObjectURL(file);
+ preview.style.display="block";
 };
+
+form.onsubmit=async(e)=>{
+ e.preventDefault();
+ const message=input.value.trim();
+ const file=image.files[0];
+
+ if(!message&&!file)return;
+
+ add(message||"Hãy đọc và giải bài tập trong ảnh.","user");
+ if(file)add("📷 Đã chọn ảnh: "+file.name,"user");
+
+ const wait=add("NVTHANH AI đang suy nghĩ...","ai");
+ const fd=new FormData();
+ fd.append("message",message);
+ if(file)fd.append("image",file);
+
+ input.value="";
+ try{
+  const res=await fetch("/chat",{method:"POST",body:fd});
+  const data=await res.json();
+  wait.textContent=data.answer||data.error||"Có lỗi xảy ra.";
+
+  if(res.ok){
+   usage.textContent="Hôm nay: "+data.questions+"/20 câu hỏi · "+data.images+"/10 ảnh";
+  }
+ }catch(err){
+  wait.textContent="Không kết nối được máy chủ.";
+ }
+
+ image.value="";
+ preview.style.display="none";
+};
+
 </script>
 </body>
 </html>
