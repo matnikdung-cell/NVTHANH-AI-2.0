@@ -35,8 +35,8 @@ def chat():
 
     reset_usage()
 
-    if session.get("questions", 0) >= 20:
-        return jsonify(error="Bạn đã hết 20 câu hỏi hôm nay."), 429
+    if session.get("questions", 0) >= 50:
+        return jsonify(error="Bạn đã hết 50 câu hỏi hôm nay."), 429
 
     message = request.form.get("message", "").strip()
     image = request.files.get("image")
@@ -93,11 +93,11 @@ def chat():
 
     except Exception as e:
         app.logger.exception("Gemini error")
-        return jsonify(error="AI gặp lỗi khi xử lý. Hãy thử lại sau."), 500
+        return jsonify(error="vanthanh gặp lỗi khi xử lý. Hãy thử lại sau."), 500
 
 @app.errorhandler(413)
 def too_large(error):
-    return jsonify(error="Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn 8 MB."), 413
+    return jsonify(error="Ảnh quá lớn. Hãy chọn ảnh nhỏ hơn 60 MB."), 413
 
 if __name__ == "__main__":
     app.run()
